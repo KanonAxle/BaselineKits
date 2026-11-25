@@ -19,6 +19,7 @@ const hybridRecommendationRouter = require('./routes/hybridRecommendation');
 const addressLookupRouter = require('./routes/addressLookup');
 const contactRouter = require('./routes/contact');
 const educationRouter = require('./routes/education');
+const promotionsRouter = require('./routes/promotions');
 
 // Create the Express app
 const app = express();
@@ -51,6 +52,7 @@ app.use('/api', hybridRecommendationRouter);
 app.use('/api', addressLookupRouter);
 app.use('/api', contactRouter);
 app.use('/api', educationRouter);
+app.use('/api', promotionsRouter);
 
 // Health check - visit /api/health to confirm the API is running
 app.get('/api/health', (req, res) => {

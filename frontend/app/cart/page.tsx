@@ -54,6 +54,7 @@ export default function CartPage() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [error, setError] = useState('');
+  const [freeShippingCode, setFreeShippingCode] = useState('');
   const [kitSizingChecks, setKitSizingChecks] = useState<Record<string, KitSizingCheck>>({});
   const [kitChoicePrices, setKitChoicePrices] = useState<Record<string, boolean>>({});
   const [kitAdultPacks, setKitAdultPacks] = useState<Record<string, string[]>>({});
@@ -174,7 +175,8 @@ export default function CartPage() {
       const checkout = await createCheckout(
         order.order_id,
         `${window.location.origin}/success?order_id=${order.order_id}`,
-        `${window.location.origin}/cancel`
+        `${window.location.origin}/cancel`,
+        freeShippingCode.trim() || undefined
       );
       clearCart();
       window.location.href = checkout.url;
@@ -440,6 +442,12 @@ export default function CartPage() {
           </div>
         )}
 
+        <div className="bg-stone-900 border border-stone-800 rounded-xl p-6 mb-6">
+          <label htmlFor="free-shipping-code" className="block font-semibold mb-2">Free-shipping code</label>
+          <input id="free-shipping-code" value={freeShippingCode} onChange={event => setFreeShippingCode(event.target.value)}
+            maxLength={40} className="w-full bg-stone-800 border border-stone-700 rounded-lg px-4 py-3 text-white" />
+          <p className="text-xs text-stone-400 mt-2">Enter a free-shipping code here. Enter percentage or dollar-off codes in Stripe Checkout instead. One promotion per order; discounts appear at checkout.</p>
+        </div>
         {error && <p className="text-red-400 text-sm mb-4">{error}</p>}
 
         {/* Total + Checkout */}

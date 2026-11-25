@@ -4,6 +4,7 @@ const router = express.Router();
 const supabase = require('../config/supabase');
 const Stripe = require('stripe');
 const jwt = require('jsonwebtoken');
+const { randomUUID } = require('crypto');
 const { sendEmail, buildOrderConfirmationEmail } = require('../utils/email');
 const {
   isStripeTaxEnabled,
@@ -36,10 +37,14 @@ router.post('/checkout', async (req, res) => {
     const userId = getUserId(req);
     if (!userId) return res.status(401).json({ error: 'You must be logged in to check out' });
 
-    const { order_id, success_url, cancel_url } = req.body;
+    const { order_id, success_url, cancel_url, free_shipping_code } = req.body;
 
     if (!order_id || !success_url || !cancel_url) {
       return res.status(400).json({ error: 'order_id, success_url, and cancel_url are required' });
+    }
+    if (free_shipping_code !== undefined && (typeof free_shipping_code !== 'string' ||
+        !/^[A-Za-z0-9]{1,40}$/.test(free_shipping_code))) {
+      return res.status(400).json({ error: 'Enter a valid free-shipping code.' });
     }
 
     const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000,http://localhost:3001')
@@ -113,6 +118,12 @@ router.post('/checkout', async (req, res) => {
       console.error('Order item, shipping, and total amounts do not match:', order_id);
       return res.status(500).json({ error: 'Order totals do not match the saved items' });
     }
+    if (free_shipping_code && shippingCents === 0) {
+      return res.status(400).json({ error: 'This order already qualifies for free shipping.' });
+    }
+
+    const reservationId = free_shipping_code ? randomUUID() : null;
+    const chargedShippingCents = reservationId ? 0 : shippingCents;
 
     const lineItems = pricedItems.length
       ? pricedItems.filter(({ unitPrice }) => unitPrice > 0).map(({ item, name, unitPrice }) => {
@@ -134,12 +145,12 @@ router.post('/checkout', async (req, res) => {
       })
       : [];
 
-    if (pricedItems.length && shippingCents > 0 && !stripeTaxEnabled) {
+    if (pricedItems.length && chargedShippingCents > 0 && !stripeTaxEnabled) {
       lineItems.push({
         price_data: {
           currency: 'usd',
           product_data: { name: 'Shipping' },
-          unit_amount: shippingCents,
+          unit_amount: chargedShippingCents,
         },
         quantity: 1,
       });
@@ -167,6 +178,7 @@ router.post('/checkout', async (req, res) => {
       payment_method_types: ['card'],
       line_items: lineItems,
       mode: 'payment',
+      allow_promotion_codes: !reservationId,
       success_url,
       cancel_url,
       metadata: {
@@ -176,23 +188,44 @@ router.post('/checkout', async (req, res) => {
         terms_accepted_at: order.customizations.terms_accepted_at,
         marketing_opt_in: String(order.customizations.marketing_opt_in === true),
         stripe_tax_enabled: String(stripeTaxEnabled),
+        ...(reservationId ? { free_shipping_reservation_id: reservationId } : {}),
       }
     };
     sessionParams.customer_email = customer.email;
     if (stripeTaxEnabled) {
-      Object.assign(sessionParams, buildStripeTaxSessionParams(shippingCents));
-    } else if (shippingCents > 0 && !pricedItems.length) {
+      Object.assign(sessionParams, buildStripeTaxSessionParams(chargedShippingCents));
+    } else if (chargedShippingCents > 0 && !pricedItems.length) {
       sessionParams.line_items.push({
         price_data: {
           currency: 'usd',
           product_data: { name: 'Shipping' },
-          unit_amount: shippingCents,
+          unit_amount: chargedShippingCents,
         },
         quantity: 1,
       });
     }
 
-    const session = await stripe.checkout.sessions.create(sessionParams);
+    if (reservationId) {
+      const { data: reserved, error: reserveError } = await supabase.rpc('reserve_free_shipping', {
+        p_code: free_shipping_code, p_order_id: order_id, p_reservation_id: reservationId,
+      });
+      if (reserveError) throw reserveError;
+      if (!reserved) return res.status(400).json({ error: 'Free-shipping code is invalid, expired, or fully used.' });
+    }
+
+    let session;
+    try {
+      session = await stripe.checkout.sessions.create(sessionParams);
+    } catch (error) {
+      if (reservationId && error.type === 'StripeInvalidRequestError') {
+        const { error: releaseError } = await supabase.from('free_shipping_reservations')
+          .update({ status: 'released' }).eq('id', reservationId).eq('status', 'reserved');
+        if (releaseError) console.error('Failed to release rejected promotion reservation:', releaseError);
+      } else if (reservationId) {
+        console.error('Checkout creation uncertain; promotion reservation retained:', reservationId, order_id);
+      }
+      throw error;
+    }
 
     res.status(200).json({
       session_id: session.id,
@@ -231,6 +264,16 @@ router.post('/webhooks/stripe', express.raw({ type: 'application/json' }), async
     return res.status(400).json({ error: 'Webhook signature verification failed' });
   }
 
+  if (event.type === 'checkout.session.expired' && event.data.object.metadata?.free_shipping_reservation_id) {
+    const { error } = await supabase.from('free_shipping_reservations')
+      .update({ status: 'released' })
+      .eq('id', event.data.object.metadata.free_shipping_reservation_id).eq('status', 'reserved');
+    if (error) {
+      console.error('Failed to release expired promotion reservation:', error);
+      return res.status(500).json({ error: 'Failed to release promotion reservation' });
+    }
+  }
+
   // Handle successful payment
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object;
@@ -241,9 +284,19 @@ router.post('/webhooks/stripe', express.raw({ type: 'application/json' }), async
       return res.status(400).json({ error: 'Stripe session is missing its order ID' });
     }
 
-    if (!Number.isSafeInteger(session.amount_total) || session.amount_total <= 0) {
+    if (!Number.isSafeInteger(session.amount_total) || session.amount_total < 0 ||
+        !['paid', 'no_payment_required'].includes(session.payment_status)) {
       console.error('Stripe checkout session has an invalid total:', session.id);
       return res.status(400).json({ error: 'Stripe session has an invalid payment total' });
+    }
+    if (session.metadata.free_shipping_reservation_id) {
+      const { error: reservationError, data: reservations } = await supabase.from('free_shipping_reservations')
+        .update({ status: 'redeemed' }).eq('id', session.metadata.free_shipping_reservation_id)
+        .eq('order_id', orderId).in('status', ['reserved', 'redeemed']).select('id');
+      if (reservationError || !reservations?.length) {
+        console.error('Failed to redeem free-shipping reservation:', reservationError || session.id);
+        return res.status(500).json({ error: 'Failed to redeem free-shipping reservation' });
+      }
     }
 
     const { data: order, error: orderError } = await supabase
@@ -263,11 +316,12 @@ router.post('/webhooks/stripe', express.raw({ type: 'application/json' }), async
     }
     const shippingCents = session.metadata.stripe_tax_enabled === 'true'
       ? (session.total_details?.amount_shipping ?? session.shipping_cost?.amount_total ?? 0)
-      : (order.customizations?.shipping_cents ?? 0);
+      : (session.metadata.free_shipping_reservation_id ? 0 : (order.customizations?.shipping_cents ?? 0));
     const updatedCustomizations = {
       ...(order.customizations || {}),
       stripe_session_id: session.id,
       stripe_tax_cents: taxCents,
+      stripe_discount_cents: session.total_details?.amount_discount ?? 0,
       stripe_shipping_cents: shippingCents,
       stripe_subtotal_cents: session.amount_subtotal,
       stripe_paid_total_cents: session.amount_total,

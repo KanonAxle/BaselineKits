@@ -264,8 +264,35 @@ export const getGoogleAddressDetails = (placeId: string, sessionToken: string | 
   });
 
 // Checkout
-export const createCheckout = (order_id: string, success_url: string, cancel_url: string): Promise<CheckoutResponse> =>
-  apiFetch<CheckoutResponse>('/checkout', { method: 'POST', body: JSON.stringify({ order_id, success_url, cancel_url }) });
+export type StorefrontBanner = { id: string; message: string; active: boolean; created_at: string };
+export const getBanners = (): Promise<Pick<StorefrontBanner, 'id' | 'message'>[]> => apiFetch('/banners');
+export const adminGetBanners = (): Promise<StorefrontBanner[]> => adminFetch('/admin/banners');
+export const adminCreateBanner = (message: string, active: boolean): Promise<StorefrontBanner> =>
+  adminFetch('/admin/banners', { method: 'POST', body: JSON.stringify({ message, active }) });
+export const adminUpdateBanner = (id: string, message: string, active: boolean): Promise<StorefrontBanner> =>
+  adminFetch(`/admin/banners/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ message, active }) });
+export const adminDeleteBanner = (id: string): Promise<{ ok: boolean }> =>
+  adminFetch(`/admin/banners/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export type AdminShippingPromotion = {
+  id: string; code: string; active: boolean; expires_at: string | null; max_redemptions: number | null;
+  redeemed_count: number; reserved_count: number;
+};
+export type AdminStripePromotion = {
+  id: string; code: string; active: boolean; livemode: boolean; expires_at: number | null;
+  max_redemptions: number | null; times_redeemed: number;
+  promotion: { coupon: string | { percent_off: number | null; amount_off: number | null; currency: string | null } | null };
+};
+export type AdminPromotions = { shipping: AdminShippingPromotion[]; stripe: AdminStripePromotion[] };
+export const adminGetPromotions = (): Promise<AdminPromotions> => adminFetch('/admin/promotions');
+export const adminCreatePromotion = (data: {
+  type: 'shipping' | 'percent' | 'amount'; code: string; value?: number; expires_at: string | null; max_redemptions: number | null;
+}): Promise<unknown> => adminFetch('/admin/promotions', { method: 'POST', body: JSON.stringify(data) });
+export const adminSetPromotionActive = (type: 'shipping' | 'stripe', id: string, active: boolean): Promise<unknown> =>
+  adminFetch(`/admin/promotions/${type}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ active }) });
+
+export const createCheckout = (order_id: string, success_url: string, cancel_url: string, free_shipping_code?: string): Promise<CheckoutResponse> =>
+  apiFetch<CheckoutResponse>('/checkout', { method: 'POST', body: JSON.stringify({ order_id, success_url, cancel_url, free_shipping_code }) });
 
 // Price a kit for a specific household after sizing
 export const quoteKit = (

@@ -392,6 +392,9 @@ export default function AccountPage() {
                         {typeof customizations.stripe_shipping_cents === 'number' && (
                           <p>Shipping: {formatPrice(customizations.stripe_shipping_cents)}</p>
                         )}
+                        {typeof customizations.stripe_discount_cents === 'number' && customizations.stripe_discount_cents > 0 && (
+                          <p>Discount: -{formatPrice(customizations.stripe_discount_cents)}</p>
+                        )}
                         {typeof taxCents === 'number' && <p>Tax: {formatPrice(taxCents)}</p>}
                         <p className="text-stone-300 font-semibold">Paid total: {formatPrice(orderTotal)}</p>
                       </div>
