@@ -7,6 +7,7 @@ const {
   buildVerificationEmail,
   buildPasswordResetEmail,
   buildOrderConfirmationEmail,
+  buildReplenishmentEmail,
 } = require('../utils/email');
 
 test('sendEmail requires a Resend API key', async () => {
@@ -107,6 +108,25 @@ test('transactional email templates include account and order details', () => {
       orderId: '12345678-1234-1234-1234-123456789012',
       items: [{ quantity: 2, product_name: 'Water Filter' }],
       totalCents: 12450,
+    });
+
+    test('quarterly reminders provide optional product and seasonal recommendations with unsubscribe and mailing details', () => {
+      const email = buildReplenishmentEmail({
+        name: 'Taylor',
+        quarterLabel: 'Q2 2026',
+        items: [{ quantity: 1, name: 'Meal Pack', reason: 'Check the package date.' }],
+        cartUrl: 'https://www.baselinekits.com/cart?replenishment=signed-token',
+        seasonalKit: { id: 'cold-kit', name: 'Cold Weather Kit' },
+        unsubscribeUrl: 'https://www.baselinekits.com/unsubscribe?token=opaque-token',
+        postalAddress: '100 Main Street, Anytown, IN 46000',
+      });
+      assert.match(email.subject, /Q2 2026/);
+      assert.match(email.text, /Meal Pack/);
+      assert.match(email.text, /Cold Weather Kit/);
+      assert.match(email.text, /signed-token/);
+      assert.match(email.text, /opaque-token/);
+      assert.match(email.text, /100 Main Street/);
+      assert.match(email.text, /not actual product-batch expiration notices/);
     });
     assert.match(confirmation.subject, /12345678/);
     assert.match(confirmation.text, /2 × Water Filter/);

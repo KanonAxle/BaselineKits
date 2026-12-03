@@ -8,7 +8,7 @@ const { calculateShippingCents } = require('../utils/shippingPricing');
 const { isUsShippingCountry } = require('../utils/shippingCountry');
 const { getKitWithItems } = require('../utils/loadKit');
 const { ChildClothingError, resolveChildClothingKit } = require('../utils/childClothing');
-const TERMS_VERSION = '2026-11-20';
+const TERMS_VERSION = '2026-11-25';
 
 async function isPublicKit(id) {
   const { data, error } = await supabase.from('kits')
@@ -240,6 +240,7 @@ router.post('/orders', async (req, res) => {
     const storedCustomizations = {
       ...(customizations || {}),
       customer_email: user.email,
+      purchased_kit_ids: [kit_id],
       merchandise_subtotal_cents,
       shipping_cents,
       ...buildConsentMetadata(terms_accepted, marketing_opt_in),
@@ -550,6 +551,7 @@ router.post('/orders/from-cart', async (req, res) => {
     const storedCustomizations = {
       source: 'cart',
       customer_email: user.email,
+      purchased_kit_ids: [...new Set(items.filter(item => item.type === 'kit').map(item => item.id))],
       merchandise_subtotal_cents,
       shipping_cents,
       ...buildConsentMetadata(terms_accepted, marketing_opt_in),

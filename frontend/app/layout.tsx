@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "../lib/cartContext";
-import { Analytics } from '@vercel/analytics/next';
 import AnnouncementBar from './components/AnnouncementBar';
+import SiteAnalytics from './components/SiteAnalytics';
 
 const barlow = Barlow({
   weight: ['400', '500', '600'],
@@ -78,7 +78,7 @@ export default function RootLayout({
       <body className={`${barlow.variable} ${barlowCondensed.variable} antialiased`} suppressHydrationWarning>
         <AnnouncementBar />
         <CartProvider>{children}</CartProvider>
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );

@@ -35,7 +35,7 @@ const sections = [
   },
   {
     title: '7. Preparedness information and product use',
-    body: 'Our products and kits are intended to support preparedness and personal readiness. They are not guarantees of safety, rescue, survival, uninterrupted service, or the ability to avoid all hazards. Product instructions, warnings, and safety information must be reviewed before use. Some items may require training, maintenance, replacement, or professional guidance. We are not a medical professional, emergency responder, or insurer, and the information on the site is informational only and not a substitute for professional advice.',
+    body: 'Our products and kits are intended to support preparedness and personal readiness. They are not guarantees of safety, rescue, survival, uninterrupted service, or the ability to avoid all hazards. Product instructions, warnings, and safety information must be reviewed before use. Some items may require training, maintenance, replacement, or professional guidance. If optional AI guidance is made available and you choose to use it, it may help explain quiz choices but can make mistakes and is not a guarantee of an appropriate recommendation. Review any suggested answer before selecting it. We are not a medical professional, emergency responder, or insurer, and the information on the site, including any AI-generated guidance, is informational only and not a substitute for professional advice.',
   },
   {
     title: '8. Acceptable use and intellectual property',
@@ -47,7 +47,7 @@ const sections = [
   },
   {
     title: '10. Privacy and cookies',
-    body: 'Our Privacy Policy explains what information we collect, how we use it, and how we handle contact, payment, and site analytics information. We use cookies, local browser storage, and analytics tools to keep the site functioning, support your account experience, and understand usage patterns. By using the site, you consent to those practices as described in our Privacy Policy, subject to your browser settings and applicable law.',
+    body: 'Our Privacy Policy explains what information we collect, how we use it, and how we handle contact, payment, and site analytics information. Essential browser storage supports your account and cart. Optional anonymous analytics are disabled unless you affirmatively opt in through the site’s privacy choices; declining analytics does not prevent you from using the site or placing an order. Optional product news, offers, and preparedness reminders require separate consent and are not required to place an order. If you opt in, reminder suggestions may be based on prior purchases, estimated replenishment intervals, seasonal kit options, and sizing details you provided. These estimates are informational only and do not represent the expiration date of a specific product. You may unsubscribe from marketing emails at any time. Your use of optional analytics is governed by your separate privacy choice, not by accepting these Terms.',
   },
   {
     title: '11. Governing law and updates',
@@ -61,7 +61,7 @@ export default function TermsPage() {
       <Navbar />
       <article className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-3xl font-extrabold uppercase tracking-wide">Terms of Use</h1>
-        <p className="mt-2 text-sm text-stone-500">Effective November 20, 2026.</p>
+        <p className="mt-2 text-sm text-stone-500">Effective November 30, 2026.</p>
         <p className="mt-6 text-stone-300 leading-relaxed">
           These Terms of Use govern your use of the BaselineKits website, account features, product information, kit recommendations, and purchase transactions. BaselineKits is a DBA of Harrington Innovations LLC, and by using the site or placing an order, you agree to these terms and our Privacy Policy.
         </p>

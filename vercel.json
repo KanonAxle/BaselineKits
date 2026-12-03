@@ -23,5 +23,15 @@
         "service": "frontend"
       }
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/replenishment",
+      "schedule": "0 14 1-7 1,4,7,10 *"
+    },
+    {
+      "path": "/api/cron/analytics-retention",
+      "schedule": "0 15 * * *"
+    }
   ]
 }

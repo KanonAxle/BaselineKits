@@ -88,6 +88,7 @@ export type Product = {
   in_stock: number | boolean | null;
   requires_sizing: boolean | null;
   is_visible: boolean | null;
+  replenishment_interval_days?: number | null;
   created_at: string;
 };
 

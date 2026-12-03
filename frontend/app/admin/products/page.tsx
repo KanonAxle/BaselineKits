@@ -32,6 +32,7 @@ const emptyForm = {
   name: '', description: '', brand: '', category: 'tools',
   price: '', cost: '', weight_lbs: '', size: '',
   country_of_origin: '', in_stock: true, requires_sizing: false, is_visible: false, link: '',
+  replenishment_interval_days: '',
   image_fit: 'contain' as 'cover' | 'contain',
   images: [] as string[],
   colors: [] as { name: string; hex: string; in_stock: boolean; price: string }[],
@@ -118,6 +119,7 @@ export default function AdminProductsPage() {
       in_stock: product.in_stock !== false,
       requires_sizing: product.requires_sizing || false,
       is_visible: product.is_visible !== false,
+      replenishment_interval_days: product.replenishment_interval_days ? String(product.replenishment_interval_days) : '',
       link: product.link || '',
       image_fit: (product.image_fit === 'cover' ? 'cover' : 'contain') as 'cover' | 'contain',
       images: Array.isArray(product.images) ? product.images.map((u: string) => u ?? '') : [],
@@ -161,6 +163,7 @@ export default function AdminProductsPage() {
       in_stock: product.in_stock !== false,
       requires_sizing: product.requires_sizing || false,
       is_visible: product.is_visible !== false,
+      replenishment_interval_days: product.replenishment_interval_days ? String(product.replenishment_interval_days) : '',
       link: product.link || '',
       image_fit: (product.image_fit === 'cover' ? 'cover' : 'contain') as 'cover' | 'contain',
       images: Array.isArray(product.images) ? product.images.map((u: string) => u ?? '') : [],
@@ -348,6 +351,13 @@ export default function AdminProductsPage() {
       setFormError('Name, category, and price are required.');
       return;
     }
+    if (form.replenishment_interval_days &&
+        (!Number.isInteger(Number(form.replenishment_interval_days)) ||
+         Number(form.replenishment_interval_days) < 1 ||
+         Number(form.replenishment_interval_days) > 3650)) {
+      setFormError('Enter a whole-number replenishment interval from 1 to 3650 days.');
+      return;
+    }
     setSaving(true);
     setFormError('');
     try {
@@ -364,6 +374,9 @@ export default function AdminProductsPage() {
         in_stock: form.in_stock,
         requires_sizing: form.requires_sizing || false,
         is_visible: form.is_visible !== false,
+        replenishment_interval_days: form.replenishment_interval_days
+          ? Number(form.replenishment_interval_days)
+          : null,
         link: form.link.trim() || null,
         image_fit: form.image_fit || 'contain',
         images: form.images.filter(u => (u ?? '').trim()),
@@ -832,6 +845,24 @@ export default function AdminProductsPage() {
                     className="w-full bg-stone-800 border border-stone-700 rounded px-4 py-3 text-white placeholder-stone-600 focus:outline-none focus:border-orange-500 resize-none"
                     placeholder="Brief product description..."
                   />
+                </div>
+
+                <div>
+                  <label className="label-tactical text-stone-500 mb-1 block">Estimated Replenishment Interval</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      max="3650"
+                      step="1"
+                      value={form.replenishment_interval_days}
+                      onChange={e => setForm(f => ({ ...f, replenishment_interval_days: e.target.value }))}
+                      className="w-full bg-stone-800 border border-stone-700 rounded px-4 py-3 text-white placeholder-stone-600 focus:outline-none focus:border-orange-500"
+                      placeholder="Optional"
+                    />
+                    <span className="label-tactical text-stone-500">days</span>
+                  </div>
+                  <p className="text-xs text-stone-600 mt-1">Optional reminder estimate; customers should check the product’s printed date.</p>
                 </div>
 
                 {/* ── Images ── */}

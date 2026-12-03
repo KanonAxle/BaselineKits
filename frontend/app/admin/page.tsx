@@ -254,6 +254,42 @@ export default function AdminPage() {
           </Link>
 
           <Link
+            href="/admin/analytics"
+            className="bg-stone-900/80 border border-stone-800 hover:border-orange-500/50 rounded p-8 flex flex-col gap-4 transition-colors group"
+          >
+            <div className="w-10 h-10 rounded border border-orange-500/40 flex items-center justify-center text-orange-500 font-bold text-lg">A</div>
+            <div>
+              <h2 className="text-xl font-bold uppercase tracking-wider mb-2 group-hover:text-orange-400 transition-colors">Site Analytics</h2>
+              <p className="text-stone-400 text-sm leading-relaxed">Review opt-in anonymous traffic, product interest, quiz progress, and aggregate shopping funnel trends.</p>
+            </div>
+            <span className="label-tactical text-orange-500 group-hover:text-orange-400 tracking-widest">Open →</span>
+          </Link>
+
+          <Link
+            href="/admin/accounts"
+            className="bg-stone-900/80 border border-stone-800 hover:border-orange-500/50 rounded p-8 flex flex-col gap-4 transition-colors group"
+          >
+            <div className="w-10 h-10 rounded border border-orange-500/40 flex items-center justify-center text-orange-500 font-bold text-lg">C</div>
+            <div>
+              <h2 className="text-xl font-bold uppercase tracking-wider mb-2 group-hover:text-orange-400 transition-colors">Customer Accounts</h2>
+              <p className="text-stone-400 text-sm leading-relaxed">Search and sort accounts by verification, marketing preference, order count, spend, and latest order.</p>
+            </div>
+            <span className="label-tactical text-orange-500 group-hover:text-orange-400 tracking-widest">Open →</span>
+          </Link>
+
+          <Link
+            href="/admin/ai-quiz"
+            className="bg-stone-900/80 border border-stone-800 hover:border-orange-500/50 rounded p-8 flex flex-col gap-4 transition-colors group"
+          >
+            <div className="w-10 h-10 rounded border border-orange-500/40 flex items-center justify-center text-orange-500 font-bold text-lg">AI</div>
+            <div>
+              <h2 className="text-xl font-bold uppercase tracking-wider mb-2 group-hover:text-orange-400 transition-colors">AI Quiz Preview</h2>
+              <p className="text-stone-400 text-sm leading-relaxed">Privately test a conversational guide with fictional answers.</p>
+            </div>
+            <span className="label-tactical text-orange-500 group-hover:text-orange-400 tracking-widest">Open →</span>
+          </Link>
+
+          <Link
             href="/admin/promotions"
             className="bg-stone-900/80 border border-stone-800 hover:border-orange-500/50 rounded p-8 flex flex-col gap-4 transition-colors group"
           >

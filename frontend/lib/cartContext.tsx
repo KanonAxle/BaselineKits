@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
+import { trackSiteEvent } from './siteAnalytics';
 
 export type PersonSizing = {
   label: string;
@@ -109,10 +110,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, item];
     });
+    trackSiteEvent('cart_add');
   }, []);
 
   const removeItem = useCallback((index: number) => {
     updateCart(prev => prev.filter((_, i) => i !== index));
+    trackSiteEvent('cart_remove');
   }, []);
 
   const updateQuantity = useCallback((index: number, qty: number) => {

@@ -6,6 +6,7 @@ import Navbar from '../components/Navbar';
 import SiteFooter from '../components/SiteFooter';
 import { getProducts } from '../../lib/api';
 import { CATALOG_SORT_OPTIONS, sortCatalog, type CatalogSort } from '../../lib/catalogSort';
+import { trackSiteEvent } from '../../lib/siteAnalytics';
 
 type Product = {
   id: string;
@@ -53,6 +54,12 @@ export default function ProductsPage() {
       .catch(() => setError('Failed to load products. Please try again later.'))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!search.trim()) return;
+    const timer = window.setTimeout(() => trackSiteEvent('search'), 800);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   const categories = useMemo(
     () => [...new Set(products.map(product => product.category).filter(Boolean))].sort(),

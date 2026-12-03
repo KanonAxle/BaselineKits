@@ -7,6 +7,10 @@ CREATE TABLE users (
   phone_number TEXT,
   billing_address JSONB,
   mailing_address JSONB,
+  email_verified_at TIMESTAMPTZ,
+  marketing_email_opt_in BOOLEAN NOT NULL DEFAULT false,
+  marketing_email_opt_in_at TIMESTAMPTZ,
+  marketing_email_unsubscribed_at TIMESTAMPTZ,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -32,6 +36,7 @@ CREATE TABLE products (
   in_stock INTEGER DEFAULT 0,
   requires_sizing BOOLEAN DEFAULT false,  -- if true, sizing screen collects per-person sizes at checkout
   is_visible BOOLEAN DEFAULT false,       -- products are private unless explicitly published
+  replenishment_interval_days INTEGER CHECK (replenishment_interval_days IS NULL OR replenishment_interval_days BETWEEN 1 AND 3650),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -145,6 +150,31 @@ CREATE TABLE order_items (
   product_name TEXT,
   unit_price_cents INTEGER,
   selected_options JSONB
+);
+
+-- Quarterly reminder delivery is deduplicated by customer and quarter.
+CREATE TABLE quarterly_replenishment_runs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  quarter_start DATE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'processing' CHECK (status IN ('processing', 'sent', 'skipped', 'failed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  sent_at TIMESTAMPTZ,
+  UNIQUE (user_id, quarter_start)
+);
+
+CREATE TABLE seasonal_kit_reminder_log (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  source_kit_id UUID NOT NULL REFERENCES kits(id) ON DELETE CASCADE,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE marketing_email_unsubscribe_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- TABLE 9: Inventory Log (tracks when stock changes)

@@ -34,7 +34,7 @@ export default function ArticleView({ slug }: { slug: string }) {
         <nav aria-label="On this page" className="sticky top-24">
           <p className="text-xs uppercase tracking-widest text-stone-500 mb-3">On this page</p>
           <ul className="flex flex-col gap-2 text-sm">
-            {article.ourApproach && <li><a href="#our-approach" className="text-stone-400 hover:text-white">Our approach</a></li>}
+            {article.ourApproach && <li><a href="#our-approach" className="text-stone-400 hover:text-white">Our Approach</a></li>}
             {article.sections.map((section, index) => (
               <li key={index}>
                 <a href={`#${sectionId(section.heading)}`} className="text-stone-400 hover:text-white">{section.heading}</a>
@@ -51,7 +51,7 @@ export default function ArticleView({ slug }: { slug: string }) {
 
         {article.ourApproach && (
           <div id="our-approach" className="border-l-2 border-orange-500 bg-orange-500/10 rounded-r px-5 py-4 mb-10 scroll-mt-24">
-            <p className="text-xs uppercase tracking-widest text-orange-400 mb-1">Our approach</p>
+            <p className="text-xs uppercase tracking-widest text-orange-400 mb-1">Our Approach</p>
             <p className="text-stone-200 leading-relaxed">{article.ourApproach}</p>
           </div>
         )}

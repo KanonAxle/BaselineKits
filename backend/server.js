@@ -20,6 +20,9 @@ const addressLookupRouter = require('./routes/addressLookup');
 const contactRouter = require('./routes/contact');
 const educationRouter = require('./routes/education');
 const promotionsRouter = require('./routes/promotions');
+const aiQuizRouter = require('./routes/aiQuiz');
+const replenishmentRouter = require('./routes/replenishment');
+const siteAnalyticsRouter = require('./routes/siteAnalytics');
 
 // Create the Express app
 const app = express();
@@ -53,6 +56,9 @@ app.use('/api', addressLookupRouter);
 app.use('/api', contactRouter);
 app.use('/api', educationRouter);
 app.use('/api', promotionsRouter);
+app.use('/api', aiQuizRouter);
+app.use('/api', replenishmentRouter);
+app.use('/api', siteAnalyticsRouter);
 
 // Health check - visit /api/health to confirm the API is running
 app.get('/api/health', (req, res) => {

@@ -1,12 +1,25 @@
 'use client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
+import { trackSiteEvent } from '../../lib/siteAnalytics';
 
 function SuccessContent() {
   const params = useSearchParams();
   const orderId = params.get('order_id');
   const shortId = orderId ? orderId.slice(0, 8).toUpperCase() : null;
+
+  useEffect(() => {
+    if (!orderId) return;
+    try {
+      const trackingKey = `siteAnalyticsPurchaseTracked:${orderId}`;
+      if (sessionStorage.getItem(trackingKey)) return;
+      sessionStorage.setItem(trackingKey, 'true');
+      trackSiteEvent('purchase_complete');
+    } catch (error) {
+      console.error('Unable to check whether the purchase event was already recorded.', error);
+    }
+  }, [orderId]);
 
   return (
     <div className="text-center max-w-md w-full">

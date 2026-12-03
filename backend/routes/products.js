@@ -82,15 +82,19 @@ router.get('/products/:id', async (req, res) => {
 // -------------------------------------------------------
 router.post('/products', requireAdmin, async (req, res) => {
   try {
-    const { name, description, brand, category, price_cents, cost_cents, country_of_origin, weight_grams, size, sizes, image_url, images, colors, variant_groups, link, in_stock, image_fit, is_visible, requires_sizing } = req.body;
+    const { name, description, brand, category, price_cents, cost_cents, country_of_origin, weight_grams, size, sizes, image_url, images, colors, variant_groups, link, in_stock, image_fit, is_visible, requires_sizing, replenishment_interval_days } = req.body;
 
     if (!name || !category || !price_cents) {
       return res.status(400).json({ error: 'Name, category, and price_cents are required' });
     }
+    if (replenishment_interval_days != null &&
+        (!Number.isInteger(replenishment_interval_days) || replenishment_interval_days < 1 || replenishment_interval_days > 3650)) {
+      return res.status(400).json({ error: 'replenishment_interval_days must be between 1 and 3650, or null' });
+    }
 
     const { data: newProduct, error } = await supabase
       .from('products')
-      .insert([{ name, description, brand, category, price_cents, cost_cents: cost_cents || null, country_of_origin: country_of_origin || null, weight_grams, size, sizes: sizes || [], image_url, images, colors, variant_groups: variant_groups || null, link: link || null, in_stock: in_stock ? 1 : 0, image_fit: image_fit || 'contain', is_visible: is_visible === true, requires_sizing: requires_sizing || false }])
+      .insert([{ name, description, brand, category, price_cents, cost_cents: cost_cents || null, country_of_origin: country_of_origin || null, weight_grams, size, sizes: sizes || [], image_url, images, colors, variant_groups: variant_groups || null, link: link || null, in_stock: in_stock ? 1 : 0, image_fit: image_fit || 'contain', is_visible: is_visible === true, requires_sizing: requires_sizing || false, replenishment_interval_days: replenishment_interval_days ?? null }])
       .select();
 
     if (error) {
@@ -113,6 +117,10 @@ router.put('/products/:id', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
+    if ('replenishment_interval_days' in updates && updates.replenishment_interval_days != null &&
+        (!Number.isInteger(updates.replenishment_interval_days) || updates.replenishment_interval_days < 1 || updates.replenishment_interval_days > 3650)) {
+      return res.status(400).json({ error: 'replenishment_interval_days must be between 1 and 3650, or null' });
+    }
     if ('in_stock' in updates) {
       updates.in_stock = updates.in_stock ? 1 : 0;
     }

@@ -1,14 +1,15 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Navbar from '../components/Navbar';
 import SiteFooter from '../components/SiteFooter';
 import GoogleAddressAutocomplete from '../components/GoogleAddressAutocomplete';
 import { useCart, type CartItem } from '../../lib/cartContext';
-import { createCartOrder, createCheckout, getKit, getMe, getToken } from '../../lib/api';
+import { createCartOrder, createCheckout, getKit, getMe, getReplenishmentCartItems, getToken } from '../../lib/api';
 import { calculateShippingCents } from '../../lib/shippingPricing';
 import { hasRequiredAdultPacks } from '../../lib/kitSizing';
+import { trackSiteEvent } from '../../lib/siteAnalytics';
 
 function formatPrice(cents: number) {
   return `$${(cents / 100).toFixed(2)}`;
@@ -35,7 +36,8 @@ type KitSizingCheck = 'checking' | 'required' | 'not-required' | 'error';
 
 export default function CartPage() {
   const router = useRouter();
-  const { items, removeItem, updateQuantity, clearCart, totalCents } = useCart();
+  const { items, addItem, removeItem, updateQuantity, clearCart, totalCents } = useCart();
+  const replenishmentLinkHandled = useRef(false);
   const shippingCents = calculateShippingCents(totalCents);
   const checkoutTotalCents = totalCents + shippingCents;
   const [address, setAddress] = useState('');
@@ -66,6 +68,24 @@ export default function CartPage() {
     if (item.selectedSize) parts.push(item.selectedSize);
     return parts.join(' · ');
   }
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const token = url.searchParams.get('replenishment');
+    if (!token || replenishmentLinkHandled.current) return;
+    replenishmentLinkHandled.current = true;
+    url.searchParams.delete('replenishment');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    getReplenishmentCartItems(token)
+      .then(({ items: recommendedItems }) => {
+        if (!recommendedItems.length) {
+          setError('Those reminder items are no longer available.');
+          return;
+        }
+        recommendedItems.forEach(addItem);
+      })
+      .catch(() => setError('We could not load the reminder items. They may have changed or the link may have expired.'));
+  }, [addItem]);
 
   useEffect(() => {
     if (!getToken()) {
@@ -170,6 +190,7 @@ export default function CartPage() {
     }
 
     setLoading(true);
+    trackSiteEvent('checkout_start');
     try {
       const order = await createCartOrder(items, shippingAddress, 'US', phone || '', termsAccepted, marketingOptIn);
       const checkout = await createCheckout(
@@ -191,6 +212,7 @@ export default function CartPage() {
       <main className="min-h-screen bg-stone-950 text-white">
         <Navbar />
         <div className="max-w-2xl mx-auto px-6 py-24 text-center">
+          {error && <p role="status" className="mb-6 text-sm text-amber-400">{error}</p>}
           <div className="text-5xl mb-6 text-stone-700">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-16 h-16 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
@@ -424,7 +446,7 @@ export default function CartPage() {
                 onChange={e => setMarketingOptIn(e.target.checked)}
                 className="mt-1 h-4 w-4 accent-orange-500"
               />
-              <span>Yes, I consent to receive product news and offers by email. Optional and not required to place an order.</span>
+              <span>Yes, I consent to receive product news, offers, and preparedness reminders by email, typically no more than once per quarter. Optional, not required to order, and I can unsubscribe at any time.</span>
             </label>
           </div>
         </div>

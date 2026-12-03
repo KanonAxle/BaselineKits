@@ -33,6 +33,106 @@ import type {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
+export type SiteAnalyticsEventName =
+  | 'page_view'
+  | 'product_view'
+  | 'kit_view'
+  | 'quiz_start'
+  | 'quiz_step'
+  | 'quiz_complete'
+  | 'cart_view'
+  | 'cart_add'
+  | 'cart_remove'
+  | 'checkout_start'
+  | 'purchase_complete'
+  | 'search';
+
+export type SiteAnalyticsEvent = {
+  event_id: string;
+  visitor_id: string;
+  session_id: string;
+  event_name: SiteAnalyticsEventName;
+  page_path?: string;
+  subject_type?: 'product' | 'kit';
+  subject_id?: string;
+  quiz_step?: number;
+};
+
+export function recordSiteAnalyticsEvent(event: SiteAnalyticsEvent): void {
+  void fetch(`${API_URL}/analytics/events`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(event),
+    keepalive: true,
+  }).then(response => {
+    if (!response.ok && process.env.NODE_ENV === 'development') {
+      console.warn('Site analytics event was not accepted.', response.status);
+    }
+  }).catch(error => {
+    if (process.env.NODE_ENV === 'development') {
+      console.warn('Site analytics request failed.', error);
+    }
+  });
+}
+
+export type SiteAnalyticsSummary = {
+  totals: {
+    page_views: number;
+    unique_visitors: number;
+    sessions: number;
+    product_views: number;
+    kit_views: number;
+    quiz_starts: number;
+    quiz_steps: number;
+    quiz_completions: number;
+    cart_views: number;
+    cart_adds: number;
+    cart_removals: number;
+    checkout_starts: number;
+    purchases: number;
+    searches: number;
+  };
+  order_totals: {
+    paid_orders: number;
+    paid_revenue_cents: number;
+  };
+  daily: Array<{ date: string; events: number; visitors: number }>;
+  top_pages: Array<{ path: string; views: number }>;
+  top_products: Array<{ id: string; name: string; views: number }>;
+  top_kits: Array<{ id: string; name: string; views: number }>;
+};
+
+export type SiteAccountSummary = {
+  id: string;
+  name: string | null;
+  email: string;
+  created_at: string;
+  email_verified_at: string | null;
+  marketing_email_opt_in: boolean;
+  marketing_email_opt_in_at: string | null;
+  marketing_email_unsubscribed_at: string | null;
+  orders_count: number;
+  total_spend_cents: number;
+  last_order_at: string | null;
+};
+
+export type SiteAccountSort =
+  | 'created_at'
+  | 'email'
+  | 'name'
+  | 'orders_count'
+  | 'total_spend_cents'
+  | 'last_order_at'
+  | 'email_verified_at'
+  | 'marketing_email_opt_in';
+
+export type SiteAccountsResponse = {
+  page: number;
+  limit: number;
+  total: number;
+  items: SiteAccountSummary[];
+};
+
 // Decode a JWT payload and check if it's expired (no signature verification — client-side only)
 function jwtExpired(token: string): boolean {
   try {
@@ -187,6 +287,20 @@ export const updateProfile = (updates: Partial<User>): Promise<UpdatedProfile> =
 export const getProducts = (): Promise<Product[]> => apiFetch<Product[]>('/products');
 export const getProduct = (id: string): Promise<Product> => apiFetch<Product>(`/products/${id}`);
 export const adminGetProducts = (): Promise<Product[]> => adminFetch<Product[]>('/admin/products');
+export type ReplenishmentCartItem = {
+  id: string;
+  type: 'product';
+  name: string;
+  price_cents: number;
+  quantity: number;
+  image_url: string | null;
+  selectedSize?: string;
+  selectedColor?: string;
+};
+export const getReplenishmentCartItems = (token: string): Promise<{ items: ReplenishmentCartItem[] }> =>
+  apiFetch<{ items: ReplenishmentCartItem[] }>('/orders/replenishment-items', { method: 'POST', body: JSON.stringify({ token }) });
+export const unsubscribeFromMarketingEmails = (token: string): Promise<MessageResponse> =>
+  apiFetch<MessageResponse>('/email-preferences/unsubscribe', { method: 'POST', body: JSON.stringify({ token }) });
 
 // Education
 export const getEducation = (): Promise<{ categories: AdminEducationCategory[]; articles: AdminEducationArticle[] }> =>
@@ -219,6 +333,9 @@ export const getStartQuestion = (): Promise<QuestionWithAnswers> => apiFetch<Que
 export const getQuestion = (id: string): Promise<QuestionWithAnswers> => apiFetch<QuestionWithAnswers>(`/qa/questions/${id}`);
 export const submitQuiz = (answers: Record<string, string>): Promise<Kit | Json> =>
   apiFetch('/qa/submit', { method: 'POST', body: JSON.stringify({ answers }) });
+export type AiQuizTurn = { role: 'user' | 'assistant'; content: string };
+export const adminGetQuizGuidance = (question_id: string, conversation: AiQuizTurn[]): Promise<{ reply: string; answer_id: string | null }> =>
+  adminFetch('/admin/ai-quiz/guide', { method: 'POST', body: JSON.stringify({ question_id, conversation }) });
 
 // Orders require an authenticated account; marketing consent is optional.
 export const createOrder = (
@@ -435,6 +552,24 @@ export const adminDeletePath = (id: string): Promise<void> =>
 export const adminGetOrders = (): Promise<Order[]> => adminFetch('/admin/orders');
 
 export const adminGetOrder = (id: string): Promise<Order> => adminFetch(`/admin/orders/${id}`);
+
+export const adminGetSiteAnalytics = (days: 7 | 30 | 90): Promise<SiteAnalyticsSummary> =>
+  adminFetch(`/admin/analytics?days=${days}`);
+
+export const adminGetSiteAccounts = (params: {
+  page: number;
+  search: string;
+  sort: SiteAccountSort;
+  direction: 'asc' | 'desc';
+}): Promise<SiteAccountsResponse> => {
+  const query = new URLSearchParams({
+    page: String(params.page),
+    search: params.search,
+    sort: params.sort,
+    direction: params.direction,
+  });
+  return adminFetch(`/admin/accounts?${query.toString()}`);
+};
 
 export type PhoneOrderResult = {
   order_id: string;

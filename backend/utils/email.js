@@ -127,6 +127,36 @@ function buildOrderConfirmationEmail({ orderId, items, totalCents }) {
   };
 }
 
+function buildReplenishmentEmail({ name, quarterLabel, items, cartUrl, seasonalKit, unsubscribeUrl, postalAddress }) {
+  const greeting = name ? `Hi ${name},` : 'Hi,';
+  const itemLines = items.map(item =>
+    `- ${item.quantity} × ${item.name}${item.selected_size ? ` — suggested size to review: ${item.selected_size}` : ''}\n  ${item.reason}`
+  );
+  const seasonalLines = seasonalKit
+    ? ['', `Seasonal kit to consider: ${seasonalKit.name}`, `${getSiteUrl()}/kits/${encodeURIComponent(seasonalKit.id)}`]
+    : [];
+  return {
+    subject: `A quick preparedness check-in for ${quarterLabel}`,
+    text: [
+      greeting,
+      '',
+      'A new season is a good time to review your preparedness kit. Based on items from a previous order, here are a few optional reminders:',
+      '',
+      ...itemLines,
+      ...seasonalLines,
+      '',
+      ...(items.length ? ['Review these items and add available products to your cart:', cartUrl, ''] : []),
+      'These are general reminders, not actual product-batch expiration notices. Check the dates and condition printed on your items.',
+      'You can manage this email preference at any time:',
+      unsubscribeUrl,
+      '',
+      postalAddress,
+      '',
+      '— BaselineKits',
+    ].join('\n'),
+  };
+}
+
 module.exports = {
   EmailConfigurationError,
   sendEmail,
@@ -134,4 +164,5 @@ module.exports = {
   buildVerificationEmail,
   buildPasswordResetEmail,
   buildOrderConfirmationEmail,
+  buildReplenishmentEmail,
 };

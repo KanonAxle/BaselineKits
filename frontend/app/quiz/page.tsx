@@ -1,10 +1,12 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { getStartQuestion, getQuestion, submitQuiz } from '../../lib/api';
 import Navbar from '../components/Navbar';
 import SiteFooter from '../components/SiteFooter';
 import type { Answer, QuestionWithAnswers } from '../../lib/types';
+import { trackSiteEvent } from '../../lib/siteAnalytics';
 
 type HistoryStep = { question: QuestionWithAnswers | null; answerId: string };
 
@@ -23,6 +25,7 @@ export default function QuizPage() {
   const [advancing, setAdvancing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const lastTrackedStep = useRef<string | null>(null);
 
   useEffect(() => {
     getStartQuestion()
@@ -65,6 +68,7 @@ export default function QuizPage() {
       setSubmitting(true);
       try {
         const result = await submitQuiz(newAnswers);
+      trackSiteEvent('quiz_complete');
         localStorage.setItem('quizResult', JSON.stringify(result));
         router.push('/results');
       } catch (err: unknown) {
@@ -107,6 +111,14 @@ export default function QuizPage() {
 
   const stepNumber = history.length + 1;
   const backLabel = history.length === 0 ? '← Home' : '← Back';
+
+  useEffect(() => {
+    if (!currentQuestion || loading) return;
+    const stepKey = `${stepNumber}:${currentQuestion.id}`;
+    if (lastTrackedStep.current === stepKey) return;
+    lastTrackedStep.current = stepKey;
+    trackSiteEvent('quiz_step', { quizStep: stepNumber });
+  }, [currentQuestion, loading, stepNumber]);
 
   if (loading) {
     return (
@@ -166,6 +178,15 @@ export default function QuizPage() {
       {/* Question card */}
       <div className="w-full max-w-xl bg-stone-900/80 rounded p-8 border border-stone-800">
         <h2 className="text-2xl font-bold uppercase tracking-wide mb-6">{currentQuestion?.text}</h2>
+
+        {history.length === 0 && (
+          <p className="mb-6 text-xs leading-relaxed text-stone-400">
+            By continuing, you agree to our{' '}
+            <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-orange-400 underline hover:text-orange-300">Terms of Use</Link>
+            {' '}and acknowledge our{' '}
+            <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-orange-400 underline hover:text-orange-300">Privacy Policy</Link>.
+          </p>
+        )}
 
         <div className="flex flex-col gap-3">
           {(currentQuestion?.answers || []).map(answer => {

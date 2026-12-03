@@ -355,6 +355,18 @@ router.post('/webhooks/stripe', express.raw({ type: 'application/json' }), async
       return res.status(500).json({ error: 'Failed to update order after payment' });
     }
 
+    if (updatedCustomizations.marketing_opt_in === true && order.user_id) {
+      const { error: consentError } = await supabase.from('users').update({
+        marketing_email_opt_in: true,
+        marketing_email_opt_in_at: updatedCustomizations.marketing_opt_in_at || new Date().toISOString(),
+        marketing_email_unsubscribed_at: null,
+      }).eq('id', order.user_id);
+      if (consentError) {
+        console.error('Failed to save customer marketing consent after payment:', order.user_id, consentError);
+        return res.status(500).json({ error: 'Failed to save email preferences after payment' });
+      }
+    }
+
     if (!order.customizations?.order_confirmation_email_sent_at) {
       try {
         const [{ data: customer, error: customerError }, { data: items, error: itemsError }] = await Promise.all([
