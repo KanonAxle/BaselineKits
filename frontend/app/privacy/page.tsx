@@ -27,7 +27,7 @@ const sections = [
   },
   {
     title: '5. Cookies, analytics, and local storage',
-    body: 'Essential browser storage supports account access, cart activity, and site preferences. Optional analytics are off unless you affirmatively choose “Allow analytics” in the site’s privacy choices. If you decline, we do not load Vercel Analytics or send our optional analytics events, and the core site remains available. When enabled, Vercel Analytics records page views on public pages. Our first-party analytics records general page views and broad activity such as product or kit views, quiz step numbers, generic cart actions, checkout starts, and completed purchases. First-party events use random visitor and session identifiers that are not joined to account or order records; the visitor identifier is refreshed at least every 90 days. We do not send names, email addresses, account IDs, addresses, cart item contents, quiz answers, or search text to analytics. First-party event records are automatically deleted after 90 days. Separate aggregate order reports are generated from order records and are not linked to browsing events. Vercel processes analytics data under its own privacy and retention practices. You can change or withdraw your choice at any time using the “Privacy choices” control on the site; withdrawal stops future optional analytics collection but does not erase previously collected records before their scheduled deletion.',
+    body: 'We use essential browser storage to support account access, cart activity, and site preferences. We also collect anonymous site analytics as part of our regular website operations, whether or not you accept optional cookies. This includes public-page views and broad activity such as product or kit views, quiz step numbers, generic cart actions, checkout starts, and completed purchases. First-party events use random visitor and session identifiers that are not joined to account or order records; the visitor identifier is refreshed at least every 90 days. We do not send names, email addresses, account IDs, addresses, cart item contents, quiz answers, or search text to analytics. First-party event records are automatically deleted after 90 days. Separate aggregate order reports are generated from order records and are not linked to browsing events. Vercel Analytics records page views on public pages and processes its data under Vercel’s privacy and retention practices. The cookie settings prompt lets you allow all cookies or reject optional cookies; either choice leaves the site’s stated analytics operating. You can change your optional-cookie preference at any time using the “Cookie settings” control on the site.',
   },
   {
     title: '6. Email and marketing communications',
@@ -57,9 +57,9 @@ export default function PrivacyPage() {
       <Navbar />
       <article className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-3xl font-extrabold uppercase tracking-wide">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-stone-500">Effective November 30, 2026.</p>
+        <p className="mt-2 text-sm text-stone-500">Effective December 3, 2026.</p>
         <p className="mt-6 text-stone-300 leading-relaxed">
-          This Privacy Policy explains how BaselineKits, a DBA of Harrington Innovations LLC, collects, uses, stores, and protects personal information when you use our website, create an account, place an order, or contact us. Optional anonymous site analytics require your separate affirmative choice.
+          This Privacy Policy explains how BaselineKits, a DBA of Harrington Innovations LLC, collects, uses, stores, and protects personal information when you use our website, create an account, place an order, or contact us. The site uses anonymous analytics as described below; optional cookies are controlled separately through the cookie settings prompt.
         </p>
         <div className="mt-8 space-y-7">
           {sections.map(section => (

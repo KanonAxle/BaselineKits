@@ -3,21 +3,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Analytics } from '@vercel/analytics/next';
-import { hasSiteAnalyticsConsent, saveSiteAnalyticsConsent, shouldTrackPage, trackSiteEvent } from '../../lib/siteAnalytics';
+import { getSiteCookieChoice, saveSiteCookieChoice, shouldTrackPage, trackSiteEvent, type SiteCookieChoice } from '../../lib/siteAnalytics';
 
 export default function SiteAnalytics() {
   const pathname = usePathname();
-  const [consent, setConsent] = useState<boolean | null>(null);
+  const [choice, setChoice] = useState<SiteCookieChoice | null>(null);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const lastTrackedPath = useRef<string | null>(null);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setConsent(hasSiteAnalyticsConsent()));
+    const frame = window.requestAnimationFrame(() => setChoice(getSiteCookieChoice()));
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
-    if (!consent || !pathname || lastTrackedPath.current === pathname) return;
+    if (!pathname || lastTrackedPath.current === pathname) return;
     lastTrackedPath.current = pathname;
 
     if (shouldTrackPage(pathname)) {
@@ -36,47 +36,47 @@ export default function SiteAnalytics() {
     } else if (pathname === '/cart') {
       trackSiteEvent('cart_view');
     }
-  }, [consent, pathname]);
+  }, [pathname]);
 
-  function chooseConsent(accepted: boolean) {
-    if (!saveSiteAnalyticsConsent(accepted)) return;
-    setConsent(accepted);
+  function chooseCookiePreference(nextChoice: SiteCookieChoice) {
+    if (!saveSiteCookieChoice(nextChoice)) return;
+    setChoice(nextChoice);
     setPreferencesOpen(false);
   }
 
-  const showBanner = consent === null || preferencesOpen;
-  const showVercelAnalytics = consent === true && Boolean(pathname) && shouldTrackPage(pathname);
+  const showBanner = choice === null || preferencesOpen;
+  const showVercelAnalytics = Boolean(pathname) && shouldTrackPage(pathname);
 
   return (
     <>
       {showVercelAnalytics && <Analytics />}
       {showBanner ? (
         <aside
-          aria-label="Analytics preference"
+          aria-label="Cookie preferences"
           className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-3xl rounded border border-stone-700 bg-stone-950 p-5 text-white shadow-2xl"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-xl">
-              <p className="text-sm font-bold uppercase tracking-wider">Your privacy choices</p>
+              <p className="text-sm font-bold uppercase tracking-wider">Cookie preferences</p>
               <p className="mt-2 text-xs leading-relaxed text-stone-300">
-                Optional analytics help us understand visits and broad shopping trends. Browsing events are anonymous and are not linked to your account; we do not collect cart item details, quiz answers, or search text. You can change this choice any time. See our{' '}
+                Necessary storage supports features like your cart and account. Our anonymous site analytics run as part of normal site operations whether or not you allow optional cookies. Analytics are not linked to your account, and do not include cart item details, quiz answers, or search text. Choose whether to allow optional cookies; you can change this choice any time. See our{' '}
                 <a href="/privacy" className="text-orange-400 underline">Privacy Policy</a>.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => chooseConsent(false)}
+                onClick={() => chooseCookiePreference('necessary')}
                 className="rounded border border-stone-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-stone-200 hover:border-stone-400"
               >
-                Decline
+                Reject all but necessary
               </button>
               <button
                 type="button"
-                onClick={() => chooseConsent(true)}
+                onClick={() => chooseCookiePreference('all')}
                 className="rounded bg-orange-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-orange-500"
               >
-                Allow analytics
+                Allow all
               </button>
             </div>
           </div>
@@ -87,7 +87,7 @@ export default function SiteAnalytics() {
           onClick={() => setPreferencesOpen(true)}
           className="fixed bottom-3 left-3 z-[90] rounded border border-stone-700 bg-stone-950/90 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-stone-400 hover:border-orange-500 hover:text-orange-400"
         >
-          Privacy choices
+          Cookie settings
         </button>
       )}
     </>

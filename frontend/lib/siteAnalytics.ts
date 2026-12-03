@@ -3,7 +3,8 @@ import {
   type SiteAnalyticsEventName,
 } from './api';
 
-const CONSENT_KEY = 'siteAnalyticsConsent';
+const COOKIE_CHOICE_KEY = 'siteCookieChoice';
+const LEGACY_CONSENT_KEY = 'siteAnalyticsConsent';
 const VISITOR_KEY = 'siteAnalyticsVisitorId';
 const VISITOR_CREATED_KEY = 'siteAnalyticsVisitorCreatedAt';
 const SESSION_KEY = 'siteAnalyticsSessionId';
@@ -27,29 +28,33 @@ function getOrCreateId(storage: Storage, key: string): string | null {
   return id;
 }
 
-export function hasSiteAnalyticsConsent(): boolean {
+export type SiteCookieChoice = 'all' | 'necessary';
+
+export function getSiteCookieChoice(): SiteCookieChoice | null {
   try {
-    return localStorage.getItem(CONSENT_KEY) === 'accepted';
+    const savedChoice = localStorage.getItem(COOKIE_CHOICE_KEY);
+    if (savedChoice === 'all' || savedChoice === 'necessary') return savedChoice;
+
+    const legacyChoice = localStorage.getItem(LEGACY_CONSENT_KEY);
+    if (legacyChoice === 'accepted' || legacyChoice === 'declined') {
+      const migratedChoice = legacyChoice === 'accepted' ? 'all' : 'necessary';
+      localStorage.setItem(COOKIE_CHOICE_KEY, migratedChoice);
+      localStorage.removeItem(LEGACY_CONSENT_KEY);
+      return migratedChoice;
+    }
+
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function saveSiteAnalyticsConsent(accepted: boolean): boolean {
+export function saveSiteCookieChoice(choice: SiteCookieChoice): boolean {
   try {
-    localStorage.setItem(CONSENT_KEY, accepted ? 'accepted' : 'declined');
-    if (!accepted) {
-      localStorage.removeItem(VISITOR_KEY);
-      localStorage.removeItem(VISITOR_CREATED_KEY);
-      try {
-        sessionStorage.removeItem(SESSION_KEY);
-      } catch (error) {
-        console.error('Unable to clear the analytics session identifier.', error);
-      }
-    }
+    localStorage.setItem(COOKIE_CHOICE_KEY, choice);
     return true;
   } catch (error) {
-    console.error('Unable to save analytics preference.', error);
+    console.error('Unable to save cookie preference.', error);
     return false;
   }
 }
@@ -63,7 +68,7 @@ export function trackSiteEvent(
     quizStep?: number;
   } = {},
 ): void {
-  if (typeof window === 'undefined' || !hasSiteAnalyticsConsent()) return;
+  if (typeof window === 'undefined') return;
 
   try {
     const visitorCreatedAt = Number(localStorage.getItem(VISITOR_CREATED_KEY) || 0);

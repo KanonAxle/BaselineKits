@@ -47,7 +47,7 @@ const sections = [
   },
   {
     title: '10. Privacy and cookies',
-    body: 'Our Privacy Policy explains what information we collect, how we use it, and how we handle contact, payment, and site analytics information. Essential browser storage supports your account and cart. Optional anonymous analytics are disabled unless you affirmatively opt in through the site’s privacy choices; declining analytics does not prevent you from using the site or placing an order. Optional product news, offers, and preparedness reminders require separate consent and are not required to place an order. If you opt in, reminder suggestions may be based on prior purchases, estimated replenishment intervals, seasonal kit options, and sizing details you provided. These estimates are informational only and do not represent the expiration date of a specific product. You may unsubscribe from marketing emails at any time. Your use of optional analytics is governed by your separate privacy choice, not by accepting these Terms.',
+    body: 'Our Privacy Policy explains what information we collect, how we use it, and how we handle contact, payment, and site analytics information. Essential browser storage supports your account and cart. Anonymous site analytics operate as part of regular website operations, including when you reject optional cookies; the Privacy Policy describes the information collected, safeguards, and retention. The cookie settings prompt controls optional cookies and does not control these analytics. Optional product news, offers, and preparedness reminders require separate consent and are not required to place an order. If you opt in, reminder suggestions may be based on prior purchases, estimated replenishment intervals, seasonal kit options, and sizing details you provided. These estimates are informational only and do not represent the expiration date of a specific product. You may unsubscribe from marketing emails at any time.',
   },
   {
     title: '11. Governing law and updates',
@@ -61,7 +61,7 @@ export default function TermsPage() {
       <Navbar />
       <article className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-3xl font-extrabold uppercase tracking-wide">Terms of Use</h1>
-        <p className="mt-2 text-sm text-stone-500">Effective November 30, 2026.</p>
+        <p className="mt-2 text-sm text-stone-500">Effective December 3, 2026.</p>
         <p className="mt-6 text-stone-300 leading-relaxed">
           These Terms of Use govern your use of the BaselineKits website, account features, product information, kit recommendations, and purchase transactions. BaselineKits is a DBA of Harrington Innovations LLC, and by using the site or placing an order, you agree to these terms and our Privacy Policy.
         </p>
